@@ -5,6 +5,8 @@
 
 title = Sen's Pro
 package.name = senspro
+
+
 package.domain = com.yashsenupadhyay
 
 source.dir = .
@@ -12,8 +14,7 @@ source.include_exts = py,png,jpg,kv,atlas
 
 version = 1.0
 
-requirements = python3,kivy,pyjnius
-
+requirements = python3,kivy,pyjnius==1.9.0
 icon.filename = %(source.dir)s/icon.png
 
 orientation = portrait
