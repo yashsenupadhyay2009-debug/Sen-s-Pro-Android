@@ -1,6 +1,4 @@
 
-
-
 name: Build Sen's Pro Android APK
 
 on:
@@ -63,6 +61,14 @@ jobs:
           test -f icon.png
           echo "Project files verified."
 
+      - name: Install stable Android SDK components
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Configure Buildozer SDK path
+        run: echo "ANDROIDSDK=$ANDROID_HOME" >> "$GITHUB_ENV"
+
       - name: Build Android APK
         run: |
           buildozer -v android debug
@@ -74,3 +80,4 @@ jobs:
           path: bin/*.apk
           if-no-files-found: error
           retention-days: 7
+
