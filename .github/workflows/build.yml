@@ -70,6 +70,9 @@ jobs:
         run: |
           echo "Android SDK: $ANDROID_HOME"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
+          test -x "$ANDROID_HOME/tools/bin/sdkmanager"
           sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" buildozer.spec
 
       - name: Build Android APK
