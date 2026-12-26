@@ -1,29 +1,56 @@
 
-[app]
 
-title = Sen's Pro
-package.name = senspro
-package.domain = com.yashsenupadhyay
+name: Build Sen's Pro Android APK
 
-source.dir = .
-source.include_exts = py,png,jpg,kv,atlas
+on:
+  workflow_dispatch:
 
-version = 1.0
+permissions:
+  contents: read
 
-requirements = python3,kivy,pyjnius
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-24.04
 
-icon.filename = %(source.dir)s/icon.png
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v4
 
-orientation = portrait
-fullscreen = 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-android.api = 35
-android.minapi = 29
-android.archs = arm64-v8a
-android.private_storage = True
-android.accept_sdk_license = True
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-[buildozer]
+      - name: Install Linux dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake autopoint gettext libltdl-dev
 
-log_level = 2
-warn_on_root = 1
+      - name: Install Rust
+        run: |
+          curl https://sh.rustup.rs -sSf | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install buildozer cython==0.29.34
+
+      - name: Build Android APK
+        run: buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sens-Pro-Android-APK
+          path: bin/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
