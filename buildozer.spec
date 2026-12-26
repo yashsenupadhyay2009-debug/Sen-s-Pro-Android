@@ -20,7 +20,7 @@ orientation = portrait
 fullscreen = 0
 
 android.api = 35
-android.build_tools_version = 35.0.0
+android.skip_update = True 
 android.minapi = 29
 android.archs = arm64-v8a
 android.private_storage = True
