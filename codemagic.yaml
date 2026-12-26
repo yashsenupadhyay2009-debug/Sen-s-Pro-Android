@@ -1,0 +1,39 @@
+
+workflows:
+  senspro-android:
+    name: Sen's Pro Android APK
+    instance_type: linux_x2
+    max_build_duration: 120
+
+    scripts:
+      - name: Install system dependencies
+        script: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip \
+            autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev \
+            libncursesw5-dev libtinfo6 \
+            cmake libffi-dev libssl-dev \
+            automake autopoint gettext \
+            libltdl-dev
+
+      - name: Install Rust
+        script: |
+          curl https://sh.rustup.rs -sSf | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> "$CM_ENV"
+
+      - name: Install Buildozer
+        script: |
+          python3 -m venv .build-venv
+          source .build-venv/bin/activate
+          pip install --upgrade pip setuptools wheel
+          pip install buildozer cython==0.29.34
+
+      - name: Build Sen's Pro APK
+        script: |
+          source .build-venv/bin/activate
+          buildozer -v android debug
+
+    artifacts:
+      - bin/*.apk
