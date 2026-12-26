@@ -25,7 +25,78 @@ function makeDocument(){return {format:'senpro',version:1,name:state.name.trim()
 function safeFilename(n){return (n||'Untitled Spreadsheet').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Untitled Spreadsheet'}
 function saveFile(){applyCell();state.name=$('sheetName').value.trim()||'Untitled Spreadsheet';const doc=makeDocument(),blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=safeFilename(state.name)+'.senpro';a.click();URL.revokeObjectURL(url);state.filename=a.download;$('saveState').textContent='Exported';localStorage.setItem('senspro:last',JSON.stringify(doc));toast('Spreadsheet exported as .senpro')}
 function validateDoc(doc){if(!doc||doc.format!=='senpro'||doc.version!==1||!Array.isArray(doc.sheets)||!doc.sheets.length||!doc.sheets[0].cells||typeof doc.sheets[0].cells!=='object'||Array.isArray(doc.sheets[0].cells))throw Error('This is not a valid Sen\'s Pro version 1 file.');const cells={};for(const [a,v] of Object.entries(doc.sheets[0].cells)){if(!parseAddress(a)||typeof v!=='string')throw Error('Invalid cell data in file.');cells[a]=v}return cells}
-async function openFile(file){try{if(file.size>5*1024*1024)throw Error('File is larger than 5 MB.');const doc=JSON.parse(await file.text());state.cells=validateDoc(doc);state.name=doc.name||file.name.replace(/\.senpro$/i,'');state.filename=file.name;state.selected='A1';state.rows=Math.max(100,...Object.keys(state.cells).map(a=>parseAddress(a).r));state.cols=Math.max(26,...Object.keys(state.cells).map(a=>parseAddress(a).c));$('saveState').textContent='Opened';showEditor();toast('Spreadsheet opened')}catch(e){toast(e.message||'Could not open file')}}
+function rowsToCells(rows){
+ const cells={};
+ rows.forEach((row,r)=>{
+  if(!Array.isArray(row))return;
+  row.forEach((value,c)=>{
+   if(value===null||value===undefined||String(value)==='')return;
+   cells[address(r+1,c+1)]=String(value);
+  });
+ });
+ return cells;
+}
+function importJson(text){
+ const data=JSON.parse(text);
+ if(data&&data.format==='senpro')return {cells:validateDoc(data),name:data.name};
+ if(Array.isArray(data)){
+  if(data.every(row=>Array.isArray(row)))return {cells:rowsToCells(data)};
+  if(data.every(row=>row&&typeof row==='object')){
+   const keys=[...new Set(data.flatMap(row=>Object.keys(row)))];
+   return {cells:rowsToCells([keys,...data.map(row=>keys.map(k=>row[k]??''))] )};
+  }
+ }
+ if(data&&Array.isArray(data.data))return {cells:rowsToCells(data.data)};
+ throw Error('JSON file is not a supported table. Expected an array of rows or objects.');
+}
+async function importSpreadsheet(file,ext){
+ if(ext==='senpro'){
+  const doc=JSON.parse(await file.text());
+  return {cells:validateDoc(doc),name:doc.name||file.name.replace(/\.senpro$/i,'')};
+ }
+ if(ext==='json')return importJson(await file.text());
+ if(ext==='html'||ext==='htm'){
+  const parsed=new DOMParser().parseFromString(await file.text(),'text/html');
+  const table=parsed.querySelector('table');
+  if(!table)throw Error('No HTML table was found in this file.');
+  const rows=[...table.rows].map(row=>[...row.cells].map(cell=>cell.innerText.trim()));
+  return {cells:rowsToCells(rows)};
+ }
+ if(ext==='txt'){
+  const text=await file.text();
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>line.length);
+  const candidates=['\t',',',';','|'];
+  const delimiter=candidates.sort((a,b)=>lines[0].split(b).length-lines[0].split(a).length)[0];
+  const rows=lines.map(line=>line.split(delimiter));
+  return {cells:rowsToCells(rows)};
+ }
+ if(!window.XLSX)throw Error("The spreadsheet-format reader is not loaded. Connect to the internet once, reload Sen's Pro, then try again.");
+ const buffer=await file.arrayBuffer();
+ const workbook=XLSX.read(buffer,{type:'array',cellDates:false});
+ const first=workbook.SheetNames[0];
+ if(!first)throw Error('No worksheet was found in this file.');
+ const rows=XLSX.utils.sheet_to_json(workbook.Sheets[first],{header:1,raw:false,defval:''});
+ return {cells:rowsToCells(rows),name:file.name.replace(/\.[^.]+$/,'')};
+}
+async function openFile(file){
+ try{
+  if(file.size>25*1024*1024)throw Error('File is larger than 25 MB.');
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  const supported=['senpro','xlsx','xls','ods','csv','tsv','txt','html','htm','json','xml'];
+  if(!supported.includes(ext))throw Error('Unsupported file type. Choose a spreadsheet, CSV, text table, HTML table or supported JSON/XML workbook.');
+  const imported=await importSpreadsheet(file,ext);
+  state.cells=imported.cells;
+  state.name=imported.name||file.name.replace(/\.[^.]+$/,'');
+  state.filename=file.name;
+  state.selected='A1';
+  const positions=Object.keys(state.cells).map(parseAddress).filter(Boolean);
+  state.rows=Math.max(100,...positions.map(p=>p.r));
+  state.cols=Math.max(26,...positions.map(p=>p.c));
+  $('saveState').textContent='Imported';
+  showEditor();
+  toast('Imported '+file.name+' — edit the data, then save a .senpro copy');
+ }catch(e){toast(e.message||'Could not open file')}
+}
 async function shareFile(){applyCell();const doc=makeDocument(),file=new File([JSON.stringify(doc,null,2)],safeFilename(state.name)+'.senpro',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){try{await navigator.share({title:"Sen's Pro spreadsheet",files:[file]})}catch(e){if(e.name!=='AbortError')toast('Sharing failed: '+e.message)}}else{saveFile();toast('File exported. Attach it in your sharing app.')}}
 function addRows(){state.rows+=100;toast('100 more rows added')}
 function addCols(){state.cols+=10;renderGrid(true);toast('10 more columns added')}

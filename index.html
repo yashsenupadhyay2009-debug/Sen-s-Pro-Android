@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#205ebf"><title>Sen's Pro</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="mark">S</span><span>Sen's Pro</span></div><div class="actions"><button id="homeBtn" class="soft">Home</button><button id="newBtn">＋ New</button><button id="openBtn" class="soft">Open</button><button id="saveBtn">Save</button><button id="shareBtn" class="soft">Share</button></div></header>
+<header class="topbar"><div class="brand"><img class="brand-icon" src="icon-192.png" alt="Sen's Pro icon"><span>Sen's Pro</span></div><div class="actions"><button id="homeBtn" class="soft">Home</button><button id="newBtn">＋ New</button><button id="openBtn" class="soft">Open</button><button id="saveBtn">Save</button><button id="shareBtn" class="soft">Share</button></div></header>
 <main>
-<section id="homeScreen" class="home"><div class="hero"><div class="hero-mark">S</div><h1>Sen's Pro</h1><p>Your personal spreadsheet</p><div class="home-actions"><button id="homeNewBtn">＋ New Spreadsheet</button><button id="homeOpenBtn" class="soft">Open Spreadsheet</button></div><small>Files stay on this device unless you choose to share them.</small></div></section>
+<section id="homeScreen" class="home"><div class="hero"><img class="hero-icon" src="icon-512.png" alt="Sen's Pro app icon"><h1>Sen's Pro</h1><p>Your personal spreadsheet</p><div class="home-actions"><button id="homeNewBtn">＋ New Spreadsheet</button><button id="homeOpenBtn" class="soft">Open Spreadsheet</button></div><small>Files stay on this device unless you choose to share them.</small></div></section>
 <section id="editorScreen" class="editor hidden">
 <div class="sheetbar"><input id="sheetName" aria-label="Spreadsheet name" value="Untitled Spreadsheet"><span id="saveState">Not saved</span><div class="sheet-tools"><button id="addRowsBtn" class="soft">＋ 100 rows</button><button id="addColsBtn" class="soft">＋ 10 columns</button></div></div>
 <div class="formula"><strong id="cellAddress">A1</strong><input id="cellValue" placeholder="Enter a value or text, then press Enter" autocomplete="off"><button id="applyBtn">Apply</button></div>
@@ -16,7 +16,8 @@
 <div class="statusbar"><span id="gridStatus">Rows and columns expand as you scroll.</span><span id="cellCount">0 filled cells</span></div>
 </section>
 </main>
-<input id="fileInput" type="file" accept=".senpro,application/json" hidden>
+<input id="fileInput" type="file" accept=".senpro,.xlsx,.xls,.ods,.csv,.tsv,.txt,.html,.htm,.json,.xml,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet" hidden>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="app.js"></script>
 </body></html>
