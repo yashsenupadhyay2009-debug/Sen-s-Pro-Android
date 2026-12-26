@@ -67,7 +67,10 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Configure Buildozer SDK path
-        run: echo "ANDROIDSDK=$ANDROID_HOME" >> "$GITHUB_ENV"
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" buildozer.spec
 
       - name: Build Android APK
         run: |
